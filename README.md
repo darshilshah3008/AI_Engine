@@ -1,9 +1,9 @@
-
 # 📊 AI Investment Engine v4.1
 
 A transparent, rule-based equity research platform that builds a full stock universe
 using SEC fundamentals and Yahoo Finance market data, computes explainable
 **BUY / HOLD / SELL** signals for every stock, and presents results via both:
+
 
 - ✅ An interactive **Streamlit dashboard**
 - ✅ A reusable **LLM Prompt Template** that reproduces dashboard-equivalent output
