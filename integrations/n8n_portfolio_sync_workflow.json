@@ -1,0 +1,90 @@
+{
+  "name": "Google Sheet → AI Engine Portfolio Sync",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "triggerOn": "rowUpdate",
+        "documentId": "={{$env.GSHEET_DOCUMENT_ID}}",
+        "sheetName": "={{$env.GSHEET_TAB_NAME}}"
+      },
+      "id": "GoogleSheetsTrigger_1",
+      "name": "Google Sheets Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        320,
+        260
+      ],
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_WITH_CREDENTIAL_ID",
+          "name": "Google Service Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const rows = $input.all().map((i) => i.json);\nconst portfolio = rows.map((r) => ({\n  ticker: (r.Ticker || r.ticker || '').toString().trim().toUpperCase(),\n  weightage: Number(r.Weightage ?? r.weightage ?? 0),\n  purchase_price: Number(r['Purchase Price'] ?? r.purchase_price ?? 0),\n  sector: (r.Sector || r.sector || 'Unknown').toString()\n})).filter((r) => r.ticker);\n\nreturn [{\n  json: {\n    portfolio,\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "Code_1",
+      "name": "Shape Portfolio Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.AI_ENGINE_API_URL}}/portfolio/sync",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{$json}}",
+        "options": {
+          "timeout": 90000
+        }
+      },
+      "id": "HTTPRequest_1",
+      "name": "Sync Portfolio to AI Engine",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        930,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Shape Portfolio Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape Portfolio Payload": {
+      "main": [
+        [
+          {
+            "node": "Sync Portfolio to AI Engine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
