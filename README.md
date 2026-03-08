@@ -139,9 +139,77 @@ Key tabs:
 - Yahoo Metrics
 - Data Diagnostics
 
+### Portfolio Chat Portal (Streamlit)
+
+```bash
+streamlit run dashboard/portfolio_chat_app.py
+```
+
+This chat app connects to the FastAPI wrapper and uses the latest portfolio
+context synced from Google Sheets through n8n.
+
 ---
 
-## 7. Prompt Template Workflow
+## 7. API Wrapper for n8n + Chat
+
+Start the API server from the repository root:
+
+```bash
+uvicorn api_main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Available endpoints:
+
+- `GET /health`
+- `POST /portfolio/sync`
+- `GET /portfolio/context`
+- `POST /chat`
+- `GET /models/recommendation`
+
+Example sync payload:
+
+```json
+{
+  "portfolio": [
+    {
+      "ticker": "NVDA",
+      "weightage": 24.5,
+      "purchase_price": 812.3,
+      "sector": "Technology"
+    }
+  ],
+  "timestamp": "2026-01-13T09:10:00Z"
+}
+```
+
+Portfolio context is persisted to `output/portfolio_context.json` and injected
+into chat prompts so the assistant always knows user holdings.
+
+---
+
+## 8. n8n Workflow (Google Sheets → AI Engine)
+
+Import workflow JSON:
+
+```
+integrations/n8n_portfolio_sync_workflow.json
+```
+
+Workflow nodes:
+
+1. Google Sheets Trigger (row updates)
+2. Code node to normalize `Ticker`, `Weightage`, `Purchase Price`, `Sector`
+3. HTTP Request node to `POST /portfolio/sync`
+
+Workflow environment variables:
+
+- `GSHEET_DOCUMENT_ID`
+- `GSHEET_TAB_NAME`
+- `AI_ENGINE_API_URL` (example: `http://host.docker.internal:8000`)
+
+---
+
+## 9. Prompt Template Workflow
 
 The prompt template allows dashboard-equivalent analysis via CSV/Excel files.
 
@@ -163,7 +231,7 @@ The prompt:
 
 ---
 
-## 8. AI Clarification
+## 10. AI Clarification
 
 This project uses **AI-inspired rule-based logic (symbolic AI)**.
 It does **not** use machine learning, neural networks, or predictive models.
@@ -172,7 +240,7 @@ This ensures transparency, compliance, and auditability.
 
 ---
 
-## 9. Summary
+## 11. Summary
 
 - One scoring model
 - Two analysis modes (Dashboard + Prompt)
